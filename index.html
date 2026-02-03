@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ARQ Protocol Simulator – Noiseless & Noisy</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:linear-gradient(135deg,#0f172a 0%,#1e3a5f 50%,#0f172a 100%);min-height:100vh;padding:1.5rem;color:#fff}
+.container{max-width:1450px;margin:0 auto}
+
+/* ───── HEADER ───── */
+.header{text-align:center;margin-bottom:1.4rem}
+.header h1{font-size:2.6rem;font-weight:700;margin-bottom:.4rem;background:linear-gradient(90deg,#60a5fa,#c084fc,#60a5fa);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.header p{color:#94a3b8;font-size:1rem}
+
+/* ───── CATEGORY TABS ───── */
+.cat-tabs{display:flex;justify-content:center;gap:.75rem;margin-bottom:1rem}
+.cat-tab{padding:.45rem 1.4rem;border-radius:2rem;border:2px solid transparent;cursor:pointer;font-weight:600;font-size:.9rem;transition:all .25s;background:rgba(30,41,59,.6)}
+.cat-tab:hover{background:rgba(51,65,85,.7)}
+.cat-tab.noiseless{border-color:#22d3ee;color:#22d3ee}
+.cat-tab.noiseless.active{background:#22d3ee;color:#0f172a;box-shadow:0 0 18px rgba(34,211,238,.4)}
+.cat-tab.noisy{border-color:#fb923c;color:#fb923c}
+.cat-tab.noisy.active{background:#fb923c;color:#0f172a;box-shadow:0 0 18px rgba(251,146,60,.4)}
+
+/* ───── PROTOCOL CARDS ───── */
+.protocol-selector{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.7rem;margin-bottom:1.2rem;transition:all .3s}
+.protocol-card{padding:1rem 1rem .9rem;border-radius:.65rem;cursor:pointer;transition:all .25s;border:2px solid transparent;background:rgba(30,41,59,.55)}
+.protocol-card:hover{transform:translateY(-2px);background:rgba(51,65,85,.55)}
+.protocol-card.active.noiseless-card{background:linear-gradient(135deg,#0e7490,#155e75);border-color:#22d3ee;box-shadow:0 8px 24px rgba(34,211,238,.35)}
+.protocol-card.active.noisy-card{background:linear-gradient(135deg,#9a3412,#7c2d12);border-color:#fb923c;box-shadow:0 8px 24px rgba(251,146,60,.35)}
+.protocol-card h3{font-size:1rem;font-weight:700;margin-bottom:.3rem}
+.protocol-card p{font-size:.78rem;color:#cbd5e1;line-height:1.35}
+.protocol-card .badge{display:inline-block;font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:.15rem .45rem;border-radius:.8rem;margin-bottom:.4rem}
+.badge.noiseless{background:rgba(34,211,238,.2);color:#22d3ee}
+.badge.noisy{background:rgba(251,146,60,.2);color:#fb923c}
+
+/* ───── CONTROLS ───── */
+.controls-panel{background:rgba(30,41,59,.8);backdrop-filter:blur(10px);border-radius:.65rem;padding:1.1rem 1.3rem;margin-bottom:1.1rem;box-shadow:0 6px 16px rgba(0,0,0,.3)}
+.controls-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:1rem;align-items:end}
+.control-group label{display:block;font-size:.8rem;font-weight:600;color:#bfdbfe;margin-bottom:.35rem}
+.control-group input[type=range]{width:100%;height:7px;border-radius:4px;background:#1e3a8a;outline:none;-webkit-appearance:none;cursor:pointer}
+.control-group input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#3b82f6;cursor:pointer;box-shadow:0 0 6px rgba(59,130,246,.5)}
+.control-group input[type=range]:disabled{opacity:.35;cursor:not-allowed}
+.btn-row{display:flex;gap:.5rem}
+.btn{padding:.48rem .9rem;border-radius:.45rem;border:none;font-weight:700;cursor:pointer;transition:all .2s;font-size:.82rem;display:flex;align-items:center;gap:.4rem;justify-content:center}
+.btn:active{transform:scale(.95)}
+.btn-start{background:#16a34a;color:#fff;flex:1}
+.btn-start:hover{background:#15803d}
+.btn-reset{background:#dc2626;color:#fff;padding:.48rem .7rem}
+.btn-reset:hover{background:#b91c1c}
+.btn-kill{background:#f59e0b;color:#fff;flex:1;font-size:.77rem}
+.btn-kill:hover{background:#d97706}
+.btn-kill:disabled{opacity:.3;cursor:not-allowed}
+
+/* ───── STATS ───── */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.7rem;margin-bottom:1.1rem}
+.stat-card{padding:.75rem;border-radius:.5rem;border:1px solid}
+.stat-card.blue{background:rgba(59,130,246,.15);border-color:rgba(59,130,246,.3)}
+.stat-card.green{background:rgba(34,197,94,.15);border-color:rgba(34,197,94,.3)}
+.stat-card.red{background:rgba(239,68,68,.15);border-color:rgba(239,68,68,.3)}
+.stat-card.purple{background:rgba(168,85,247,.15);border-color:rgba(168,85,247,.3)}
+.stat-label{font-size:.78rem;margin-bottom:.15rem;opacity:.85}
+.stat-value{font-size:1.7rem;font-weight:700}
+
+/* ───── VISUALIZATION ───── */
+.viz-panel{background:rgba(30,41,59,.8);backdrop-filter:blur(10px);border-radius:.65rem;padding:1.4rem 1.6rem;margin-bottom:1.1rem;box-shadow:0 6px 16px rgba(0,0,0,.3)}
+.viz-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:.7rem}
+.viz-title{font-size:1.05rem;font-weight:700;display:flex;align-items:center;gap:.4rem}
+.viz-info{font-size:.78rem;color:#94a3b8}
+
+/* sender / receiver packet bars */
+.packet-bar{display:flex;flex-wrap:wrap;gap:.4rem}
+.pkt{width:2.7rem;height:3.5rem;border-radius:.45rem;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.85rem;transition:background .3s,box-shadow .25s;position:relative;user-select:none}
+.pkt.idle{background:#4b5563}
+.pkt.sending{background:#60a5fa;animation:pulse .9s infinite}
+.pkt.sent{background:#2563eb}
+.pkt.acked{background:#22c55e}
+.pkt.lost{background:#ef4444}
+.pkt.buffered{background:#a855f7}
+.pkt.in-window{box-shadow:0 0 0 2.5px #fbbf24,0 0 8px rgba(251,191,36,.35)}
+.pkt[data-killable="true"]{cursor:pointer}
+.pkt[data-killable="true"]:hover{filter:brightness(1.3)}
+.pkt[data-killable="true"]::after{content:"💥";position:absolute;top:-20px;left:50%;transform:translateX(-50%);font-size:1rem;animation:bob .6s infinite}
+
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+@keyframes bob{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-4px)}}
+
+/* ───── ANIMATED CHANNEL ───── */
+.channel-wrap{position:relative;height:5.2rem;margin:1rem 0;background:rgba(15,23,42,.5);border-radius:.5rem;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.channel-label{position:absolute;font-size:.78rem;color:#94a3b8;z-index:1;pointer-events:none}
+.channel-label.noisy-ch{color:#fb923c}
+
+/* moving dots inside channel */
+.dot{position:absolute;width:10px;height:10px;border-radius:50%;top:50%;transform:translateY(-50%);opacity:0}
+.dot.pkt-dot{background:#60a5fa;animation:movePkt var(--dur,1.4s) linear infinite}
+.dot.ack-dot{background:#06b6d4;animation:moveAck var(--dur,1.4s) linear infinite;animation-delay:var(--delay,0.7s)}
+.dot.lost-dot{background:#ef4444;box-shadow:0 0 6px #ef4444}
+@keyframes movePkt{0%{left:0;opacity:0}5%{opacity:1}95%{opacity:1}100%{left:100%;opacity:0}}
+@keyframes moveAck{0%{right:0;left:auto;opacity:0}5%{opacity:1}95%{opacity:1}100%{right:100%;left:auto;opacity:0}}
+
+/* ───── LEGEND ───── */
+.legend{margin-top:1rem;padding-top:.9rem;border-top:1px solid #334155;display:flex;flex-wrap:wrap;gap:.9rem;font-size:.78rem}
+.legend-item{display:flex;align-items:center;gap:.35rem;color:#cbd5e1}
+.lc{width:14px;height:14px;border-radius:3px}
+.lc.idle{background:#4b5563}.lc.sending{background:#60a5fa}.lc.sent{background:#2563eb}.lc.acked{background:#22c55e}.lc.lost{background:#ef4444}.lc.buffered{background:#a855f7}
+.lc.win{border:2px solid #fbbf24;background:transparent}
+
+/* ───── LOG ───── */
+.log-panel{background:rgba(30,41,59,.8);backdrop-filter:blur(10px);border-radius:.65rem;padding:1.1rem 1.3rem;box-shadow:0 6px 16px rgba(0,0,0,.3)}
+.log-title{font-size:1rem;font-weight:700;margin-bottom:.6rem}
+.log-box{height:13rem;overflow-y:auto;background:rgba(15,23,42,.5);border-radius:.45rem;padding:.8rem;font-family:'Courier New',monospace;font-size:.8rem}
+.log-entry{margin-bottom:.2rem;line-height:1.45}
+.log-ts{color:#6b7280}
+.log-entry.info{color:#cbd5e1}.log-entry.send{color:#60a5fa}.log-entry.receive{color:#a855f7}.log-entry.ack{color:#06b6d4}.log-entry.success{color:#22c55e}.log-entry.warning{color:#fbbf24}.log-entry.error{color:#ef4444}
+.log-empty{text-align:center;color:#6b7280;padding:2.5rem 0}
+.log-box::-webkit-scrollbar{width:6px}.log-box::-webkit-scrollbar-track{background:rgba(0,0,0,.2);border-radius:3px}.log-box::-webkit-scrollbar-thumb{background:#3b82f6;border-radius:3px}
+
+/* ───── RESPONSIVE ───── */
+@media(max-width:700px){
+  body{padding:.8rem}
+  .header h1{font-size:1.8rem}
+  .stats-grid{grid-template-columns:repeat(2,1fr)}
+  .protocol-selector{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+  .pkt{width:2.1rem;height:2.8rem;font-size:.75rem}
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+<!-- HEADER -->
+<div class="header">
+  <h1>ARQ Protocol Simulator</h1>
+  <p>Compare Noiseless &amp; Noisy data-link protocols side by side</p>
+</div>
+
+<!-- CATEGORY TABS -->
+<div class="cat-tabs">
+  <button class="cat-tab noiseless active" data-cat="noiseless">🛡️ Noiseless Channel</button>
+  <button class="cat-tab noisy"            data-cat="noisy">⚡ Noisy Channel</button>
+</div>
+
+<!-- PROTOCOL CARDS (injected by JS) -->
+<div class="protocol-selector" id="protocolSelector"></div>
+
+<!-- CONTROLS -->
+<div class="controls-panel">
+  <div class="controls-grid">
+    <div class="control-group">
+      <label>Window Size: <span id="winVal">4</span></label>
+      <input type="range" id="windowSize" min="1" max="8" value="4">
+    </div>
+    <div class="control-group" id="lossGroup">
+      <label>Loss Rate: <span id="lossVal">20</span>%</label>
+      <input type="range" id="lossRate" min="0" max="50" value="20">
+    </div>
+    <div class="control-group">
+      <label>Speed: <span id="spdVal">1000</span> ms</label>
+      <input type="range" id="speed" min="200" max="2000" step="200" value="1000">
+    </div>
+    <div class="control-group">
+      <div class="btn-row">
+        <button class="btn btn-start" id="toggleBtn">▶ Start</button>
+        <button class="btn btn-reset" id="resetBtn">↻</button>
+      </div>
+    </div>
+    <div class="control-group" id="killGroup">
+      <label style="color:#fbbf24">💥 Manual Kill</label>
+      <div class="btn-row">
+        <button class="btn btn-kill" id="killBtn">Kill Random</button>
+      </div>
+      <div style="font-size:.7rem;color:#94a3b8;margin-top:.25rem">or click a blue packet</div>
+    </div>
+  </div>
+</div>
+
+<!-- STATS -->
+<div class="stats-grid">
+  <div class="stat-card blue"><div class="stat-label">Packets Sent</div><div class="stat-value" id="sSent">0</div></div>
+  <div class="stat-card green"><div class="stat-label">Received</div><div class="stat-value" id="sRcv">0</div></div>
+  <div class="stat-card red"><div class="stat-label">Retransmitted</div><div class="stat-value" id="sRet">0</div></div>
+  <div class="stat-card purple"><div class="stat-label">Efficiency</div><div class="stat-value" id="sEff">–</div></div>
+</div>
+
+<!-- VISUALIZATION -->
+<div class="viz-panel">
+  <!-- Sender -->
+  <div class="viz-row">
+    <div class="viz-title">📤 Sender</div>
+    <div class="viz-info">Window:<span id="dWin">1</span> &nbsp; Base:<span id="dSB">0</span> &nbsp; Next:<span id="dNS">0</span></div>
+  </div>
+  <div class="packet-bar" id="senderBar"></div>
+
+  <!-- Animated Channel -->
+  <div class="channel-wrap" id="channelWrap">
+    <span class="channel-label" id="chLabel">Transmission Channel (Noiseless)</span>
+    <!-- dots injected dynamically -->
+  </div>
+
+  <!-- Receiver -->
+  <div class="viz-row" style="margin-top:1rem">
+    <div class="viz-title">📥 Receiver</div>
+    <div class="viz-info">Base:<span id="dRB">0</span></div>
+  </div>
+  <div class="packet-bar" id="receiverBar"></div>
+
+  <!-- Legend -->
+  <div class="legend">
+    <div class="legend-item"><div class="lc idle"></div>Idle</div>
+    <div class="legend-item"><div class="lc sending"></div>Sending</div>
+    <div class="legend-item"><div class="lc sent"></div>Sent</div>
+    <div class="legend-item"><div class="lc acked"></div>ACK'd</div>
+    <div class="legend-item"><div class="lc lost"></div>Lost</div>
+    <div class="legend-item"><div class="lc buffered"></div>Buffered</div>
+    <div class="legend-item"><div class="lc win"></div>Window</div>
+  </div>
+</div>
+
+<!-- LOG -->
+<div class="log-panel">
+  <div class="log-title">Event Log</div>
+  <div class="log-box" id="logBox"><div class="log-empty">Press Start to begin.</div></div>
+</div>
+
+</div><!-- /container -->
+
+<script>
+// ============================================================
+// PROTOCOL DEFINITIONS
+// ============================================================
+const PROTOCOLS = {
+  noiseless: [
+    { id:'nls_saw',  name:'Stop-and-Wait',  desc:'Send one frame, wait for ACK. No loss possible.' },
+    { id:'nls_gbn',  name:'Go-Back-N',      desc:'Slide window forward. All frames arrive safely.' }
+  ],
+  noisy: [
+    { id:'nsy_saw',  name:'Stop-and-Wait',  desc:'One frame at a time; retransmit on loss/timeout.' },
+    { id:'nsy_gbn',  name:'Go-Back-N',      desc:'Cumulative ACK; retransmit whole window on error.' },
+    { id:'nsy_sr',   name:'Selective Repeat',desc:'Individual ACKs; only retransmit lost frames.' }
+  ]
+};
+
+const TOTAL = 20;
+
+// ============================================================
+// STATE
+// ============================================================
+let category       = 'noiseless';   // 'noiseless' | 'noisy'
+let protocol       = 'nls_saw';
+let running        = false;
+let speed          = 1000;
+let windowSize     = 4;
+let lossRate       = 20;
+let senderBase     = 0;
+let nextSeq        = 0;
+let receiverBase   = 0;
+let packets        = [];             // status per packet
+let logs           = [];
+let stats          = {sent:0, rcv:0, retx:0};
+let timer          = null;
+let dotTimer       = null;
+
+// ============================================================
+// HELPERS – channel type
+// ============================================================
+function isNoisy(){ return category === 'noisy'; }
+function curWindow(){ return (protocol==='nls_saw'||protocol==='nsy_saw') ? 1 : windowSize; }
+
+// ============================================================
+// INIT
+// ============================================================
+document.addEventListener('DOMContentLoaded', ()=>{
+  buildCards();
+  bindControls();
+  selectCategory('noiseless');
+  selectProtocol('nls_saw');
+  resetSim();
+});
+
+// ============================================================
+// BUILD PROTOCOL CARDS
+// ============================================================
+function buildCards(){
+  const sel = document.getElementById('protocolSelector');
+  sel.innerHTML = '';
+  PROTOCOLS[category].forEach(p=>{
+    const card = document.createElement('div');
+    card.className = 'protocol-card' + (category==='noiseless'?' noiseless-card':' noisy-card');
+    card.dataset.protocol = p.id;
+    card.innerHTML =
+      `<span class="badge ${category}">${category}</span>
+       <h3>${p.name}</h3><p>${p.desc}</p>`;
+    card.addEventListener('click',()=>{
+      selectProtocol(p.id);
+      resetSim();
+    });
+    sel.appendChild(card);
+  });
+}
+
+// ============================================================
+// BIND STATIC CONTROLS
+// ============================================================
+function bindControls(){
+  document.querySelectorAll('.cat-tab').forEach(tab=>{
+    tab.addEventListener('click',()=>{
+      selectCategory(tab.dataset.cat);
+      resetSim();
+    });
+  });
+  document.getElementById('windowSize').addEventListener('input', e=>{ windowSize=+e.target.value; document.getElementById('winVal').textContent=windowSize; renderUI(); });
+  document.getElementById('lossRate').addEventListener('input', e=>{ lossRate=+e.target.value; document.getElementById('lossVal').textContent=lossRate; });
+  document.getElementById('speed').addEventListener('input', e=>{ speed=+e.target.value; document.getElementById('spdVal').textContent=speed; });
+  document.getElementById('toggleBtn').addEventListener('click', toggleSim);
+  document.getElementById('resetBtn').addEventListener('click', resetSim);
+  document.getElementById('killBtn').addEventListener('click', killRandom);
+}
+
+// ============================================================
+// SELECT CATEGORY  (noiseless / noisy)
+// ============================================================
+function selectCategory(cat){
+  category = cat;
+  document.querySelectorAll('.cat-tab').forEach(t=>t.classList.remove('active'));
+  document.querySelector(`.cat-tab.${cat}`).classList.add('active');
+  buildCards();
+  // auto-select first protocol in category
+  const first = PROTOCOLS[cat][0].id;
+  selectProtocol(first);
+  // toggle loss controls & kill btn
+  const lossGrp = document.getElementById('lossGroup');
+  const killGrp = document.getElementById('killGroup');
+  if(isNoisy()){
+    lossGrp.style.opacity='1'; lossGrp.style.pointerEvents='auto';
+    killGrp.style.opacity='1'; killGrp.style.pointerEvents='auto';
+    document.getElementById('killBtn').disabled=false;
+  } else {
+    lossGrp.style.opacity='.3'; lossGrp.style.pointerEvents='none';
+    killGrp.style.opacity='.3'; killGrp.style.pointerEvents='none';
+    document.getElementById('killBtn').disabled=true;
+  }
+  // channel label
+  document.getElementById('chLabel').className = 'channel-label' + (isNoisy()?' noisy-ch':'');
+  document.getElementById('chLabel').textContent = isNoisy() ? 'Noisy Transmission Channel ⚡' : 'Noiseless Transmission Channel 🛡️';
+}
+
+// ============================================================
+// SELECT PROTOCOL
+// ============================================================
+function selectProtocol(id){
+  protocol = id;
+  document.querySelectorAll('.protocol-card').forEach(c=>{
+    c.classList.toggle('active', c.dataset.protocol===id);
+  });
+  // disable window slider for Stop-and-Wait
+  const isSAW = (id==='nls_saw'||id==='nsy_saw');
+  document.getElementById('windowSize').disabled = isSAW;
+  document.getElementById('dWin').textContent = isSAW ? 1 : windowSize;
+}
+
+// ============================================================
+// SIMULATION LIFECYCLE
+// ============================================================
+function toggleSim(){
+  running = !running;
+  const btn = document.getElementById('toggleBtn');
+  if(running){ btn.textContent='⏸ Pause'; startLoop(); }
+  else       { btn.textContent='▶ Start';  stopLoop();  }
+}
+function startLoop(){ timer = setInterval(step, speed); startDots(); }
+function stopLoop() { clearInterval(timer); timer=null; stopDots(); }
+
+function resetSim(){
+  stopLoop(); running=false;
+  document.getElementById('toggleBtn').textContent='▶ Start';
+  senderBase=0; nextSeq=0; receiverBase=0;
+  packets = Array.from({length:TOTAL},(_,i)=>({id:i, status:'idle'}));
+  logs=[]; stats={sent:0,rcv:0,retx:0};
+  renderUI(); renderLog();
+  addLog('Simulation reset','info');
+}
+
+// ============================================================
+// ANIMATED DOTS IN CHANNEL
+// ============================================================
+let dotElements = [];
+function startDots(){
+  const wrap = document.getElementById('channelWrap');
+  // clear old
+  dotElements.forEach(d=>d.remove()); dotElements=[];
+  // create packet dot  →
+  const pDot = document.createElement('div');
+  pDot.className='dot pkt-dot';
+  pDot.style.setProperty('--dur', (speed*1.2/1000)+'s');
+  wrap.appendChild(pDot); dotElements.push(pDot);
+  // create ack dot  ←  (uses right-based animation)
+  const aDot = document.createElement('div');
+  aDot.className='dot ack-dot';
+  aDot.style.setProperty('--dur', (speed*1.2/1000)+'s');
+  aDot.style.setProperty('--delay', (speed*0.6/1000)+'s');
+  // reverse the ack dot direction via transform
+  aDot.style.animation='none';
+  wrap.appendChild(aDot); dotElements.push(aDot);
+  // manual ack animation (right to left)
+  let ackStart = null;
+  const dur = speed*1.2;
+  function animateAck(ts){
+    if(!ackStart) ackStart=ts;
+    const frac = ((ts-ackStart)%dur)/dur;
+    const pct  = 100 - frac*100;           // 100→0  (right to left)
+    aDot.style.left = pct+'%';
+    aDot.style.opacity = (frac<0.05||frac>0.95)?0:1;
+    if(running) requestAnimationFrame(animateAck);
+  }
+  requestAnimationFrame(animateAck);
+}
+function stopDots(){
+  dotElements.forEach(d=>d.remove()); dotElements=[];
+}
+
+// ============================================================
+// CORE LOGIC – send / receive / ack
+// ============================================================
+function shouldDrop(){ return isNoisy() && (Math.random()*100 < lossRate); }
+
+function sendPacket(seq){
+  if(seq>=TOTAL) return;
+  packets[seq].status='sending';
+  stats.sent++;
+  addLog(`[S] Sending packet ${seq}`,'send');
+  renderUI();
+
+  setTimeout(()=>{
+    if(shouldDrop()){
+      packets[seq].status='lost';
+      addLog(`[S] Packet ${seq} LOST in channel!`,'error');
+      renderUI();
+    } else {
+      packets[seq].status='sent';
+      renderUI();
+      receivePacket(seq);
+    }
+  }, speed*0.45);
+}
+
+function receivePacket(seq){
+  setTimeout(()=>{
+    switch(protocol){
+      case 'nls_saw':
+      case 'nsy_saw':
+        if(seq===receiverBase){
+          packets[seq].status='buffered';
+          receiverBase++;
+          addLog(`[R] Packet ${seq} received & delivered`,'receive');
+          sendAck(seq);
+        }
+        break;
+      case 'nls_gbn':
+      case 'nsy_gbn':
+        if(seq===receiverBase){
+          packets[seq].status='buffered';
+          receiverBase++;
+          addLog(`[R] Packet ${seq} received in order`,'receive');
+          sendAck(seq);
+        } else if(seq > receiverBase){
+          // GBN discards out-of-order
+          addLog(`[R] Packet ${seq} out of order – discarded`,'warning');
+          packets[seq].status='idle';
+        }
+        break;
+      case 'nsy_sr':
+        packets[seq].status='buffered';
+        addLog(`[R] Packet ${seq} buffered (SR)`,'receive');
+        sendAck(seq);
+        // slide receiver window
+        while(receiverBase<TOTAL && packets[receiverBase] && packets[receiverBase].status==='buffered'){
+          receiverBase++;
+        }
+        break;
+    }
+    stats.rcv++;
+    renderUI();
+  }, speed*0.2);
+}
+
+function sendAck(ack){
+  addLog(`[R] Sending ACK ${ack}`,'ack');
+  setTimeout(()=>{
+    if(shouldDrop()){
+      addLog(`[R] ACK ${ack} LOST in channel!`,'error');
+    } else {
+      receiveAck(ack);
+    }
+  }, speed*0.4);
+}
+
+function receiveAck(ack){
+  switch(protocol){
+    case 'nls_saw':
+    case 'nsy_saw':
+      if(ack===senderBase){
+        packets[ack].status='acked';
+        senderBase++; nextSeq=senderBase;
+        addLog(`[S] ACK ${ack} received – advance`,'success');
+      }
+      break;
+    case 'nls_gbn':
+    case 'nsy_gbn':
+      if(ack>=senderBase){
+        for(let i=senderBase;i<=ack&&i<TOTAL;i++) packets[i].status='acked';
+        senderBase = ack+1;
+        addLog(`[S] Cumulative ACK ${ack} – base=${ack+1}`,'success');
+      }
+      break;
+    case 'nsy_sr':
+      packets[ack].status='acked';
+      addLog(`[S] ACK ${ack} received`,'success');
+      while(senderBase<TOTAL && packets[senderBase] && packets[senderBase].status==='acked') senderBase++;
+      break;
+  }
+  renderUI();
+}
+
+// ============================================================
+// TIMEOUT / RETRANSMIT
+// ============================================================
+function handleTimeout(){
+  switch(protocol){
+    case 'nsy_saw':
+      if(senderBase<TOTAL && packets[senderBase].status!=='acked'){
+        addLog(`[S] Timeout – retransmit packet ${senderBase}`,'warning');
+        stats.retx++;  sendPacket(senderBase);
+      }
+      break;
+    case 'nsy_gbn':
+      addLog(`[S] Timeout – Go-Back-N from ${senderBase}`,'warning');
+      for(let i=senderBase;i<nextSeq&&i<TOTAL;i++){
+        if(packets[i].status!=='acked'){
+          stats.retx++;
+          ((idx)=>setTimeout(()=>sendPacket(idx),(idx-senderBase)*80))(i);
+        }
+      }
+      break;
+    case 'nsy_sr':
+      for(let i=senderBase;i<senderBase+windowSize&&i<TOTAL;i++){
+        if(packets[i].status==='lost'){
+          addLog(`[S] Timeout – retransmit packet ${i}`,'warning');
+          stats.retx++;  sendPacket(i);
+        }
+      }
+      break;
+  }
+}
+
+// ============================================================
+// KILL (manual)
+// ============================================================
+function killRandom(){
+  const targets = packets.filter(p=> p.status==='sending'||p.status==='sent');
+  if(!targets.length){ addLog('No packets in transit to kill!','warning'); return; }
+  killPacket(targets[Math.floor(Math.random()*targets.length)].id);
+}
+function killPacket(id){
+  if(packets[id].status==='sending'||packets[id].status==='sent'){
+    packets[id].status='lost';
+    addLog(`💥 Packet ${id} manually killed!`,'error');
+    renderUI();
+  }
+}
+
+// ============================================================
+// SIMULATION STEP  (called every `speed` ms)
+// ============================================================
+function step(){
+  if(senderBase>=TOTAL){
+    stopLoop(); running=false;
+    document.getElementById('toggleBtn').textContent='▶ Start';
+    addLog('✅ All packets delivered!','success');
+    return;
+  }
+
+  const isSAW = (protocol==='nls_saw'||protocol==='nsy_saw');
+
+  if(isSAW){
+    // only send next if previous is fully acked
+    if(senderBase===nextSeq && senderBase<TOTAL) sendPacket(nextSeq);
+    else if(isNoisy() && packets[senderBase].status==='lost') handleTimeout();
+  } else {
+    // sliding window
+    const win = curWindow();
+    if(nextSeq < senderBase+win && nextSeq<TOTAL && packets[nextSeq].status==='idle'){
+      sendPacket(nextSeq);
+      nextSeq++;
+    }
+    // random timeout trigger (noisy only)
+    if(isNoisy() && Math.random()<0.12) handleTimeout();
+  }
+}
+
+// ============================================================
+// RENDER
+// ============================================================
+function renderUI(){
+  // stats
+  document.getElementById('sSent').textContent = stats.sent;
+  document.getElementById('sRcv').textContent  = stats.rcv;
+  document.getElementById('sRet').textContent  = stats.retx;
+  document.getElementById('sEff').textContent  = stats.sent ? ((stats.rcv/stats.sent)*100).toFixed(1)+'%' : '–';
+  // header info
+  document.getElementById('dWin').textContent  = curWindow();
+  document.getElementById('dSB').textContent   = senderBase;
+  document.getElementById('dNS').textContent   = nextSeq;
+  document.getElementById('dRB').textContent   = receiverBase;
+  // bars
+  renderBar('senderBar', true);
+  renderBar('receiverBar', false);
+}
+
+function renderBar(containerId, isSender){
+  const wrap   = document.getElementById(containerId);
+  const win    = curWindow();
+  const noisy  = isNoisy();
+  wrap.innerHTML = '';
+  packets.forEach(p=>{
+    const div = document.createElement('div');
+    const inWin = isSender && p.id>=senderBase && p.id<senderBase+win;
+    let st = isSender ? p.status : ((p.status==='buffered'||p.status==='acked') ? 'buffered' : 'idle');
+    div.className = 'pkt '+st + (inWin?' in-window':'');
+    div.textContent = p.id;
+    // killable only on sender side, noisy, and status sending/sent
+    if(isSender && noisy && (p.status==='sending'||p.status==='sent')){
+      div.dataset.killable='true';
+      div.addEventListener('click',()=>killPacket(p.id));
+    }
+    wrap.appendChild(div);
+  });
+}
+
+// ============================================================
+// LOG
+// ============================================================
+function addLog(msg,type){
+  const ts = new Date().toLocaleTimeString();
+  logs.push({msg,type,ts});
+  if(logs.length>60) logs.shift();
+  renderLog();
+}
+function renderLog(){
+  const box = document.getElementById('logBox');
+  if(!logs.length){ box.innerHTML='<div class="log-empty">Press Start to begin.</div>'; return; }
+  box.innerHTML = logs.map(l=>`<div class="log-entry ${l.type}"><span class="log-ts">[${l.ts}]</span> ${l.msg}</div>`).join('');
+  box.scrollTop = box.scrollHeight;
+}
+</script>
+</body>
+</html>
